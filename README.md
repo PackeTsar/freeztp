@@ -4,7 +4,7 @@ A Zero-Touch Provisioning system built for Cisco Catalyst switches.
 
 -----------------------------------------
 ##   VERSION   ##
-The version of FreeZTP documented here is: **v1.6.1**
+The version of FreeZTP documented here is: **v1.6.1a**
 
 -----------------------------------------
 ##   TABLE OF CONTENTS   ##
@@ -87,14 +87,15 @@ Make sure you are logged in as root or are able to `sudo su` to install and oper
 3. Ensure the system has internet access so that necessary packages can be downloaded.
 4. Install prerequisite packages if not loaded by OS installer.
     1. git - `sudo apt install -y git`
-    2. curl - `sudo apt install -y curl`
 5. Download the FreeZTP repository using Git
     - `git clone https://github.com/packetsar/freeztp.git`
 6. Change to the directory where the FreeZTP main code file (ztp.py) is stored:
     1. `cd freeztp`
 7. Run program with Python 3 using the `install` argument:
     1. `sudo python3 ztp.py install`
-8. Log off and back on to enable the CLI completion helper (loaded by freeZTP install process)
+8. Installer will stop and prompt you to run again (fixes issues with using prerequisites loaded by installer):
+    1. `sudo python3 ztp.py install`
+9. Log off and back on to enable the CLI completion helper (loaded by freeZTP install process)
 
 -----------------------------------------
 ##   GETTING STARTED   ##
@@ -351,16 +352,16 @@ The following is the default configuration seen on the ZTP server after installa
 ```
 #######################################################
 #
-#
-#
 ztp set suffix -confg
 ztp set initialfilename network-confg
 ztp set community secretcommunity
 ztp set tftproot /etc/ztp/tftproot/
 ztp set imagediscoveryfile freeztp_ios_upgrade
 ztp set file-cache-timeout 10
-ztp set snmpoid WS-C2960_SERIAL_NUMBER 1.3.6.1.2.1.47.1.1.1.1.11.1001
-ztp set snmpoid WS-C3850_SERIAL_NUMBER 1.3.6.1.2.1.47.1.1.1.1.11.1000
+ztp set snmpoid C9K_CHASSIS_SERIAL 1.3.6.1.2.1.47.1.1.1.1.11.1
+ztp set snmpoid C9K_MOD1_SERIAL 1.3.6.1.2.1.47.1.1.1.1.11.1000
+ztp set snmpoid C9800_SERIAL 1.3.6.1.2.1.47.1.1.1.1.11.2
+ztp set snmpoid C3K_COMPACT_SERIAL 1.3.6.1.2.1.47.1.1.1.1.11.1001
 #
 #
 ztp set initial-template ^
@@ -368,25 +369,34 @@ hostname {{ autohostname }}
 !
 snmp-server community {{ community }} RO
 !
+username ztp privilege 15 secret ZtpPass123!
+!
+aaa new-model
+aaa authentication login default local
+aaa authorization console
+aaa authorization exec default local
+!
+no ip domain lookup
+no ip domain-lookup
+!
+line con 0
+ logging synchronous
+ transport preferred none
+line vty 0 15
+ logging synchronous
+ transport input all
+ transport preferred none
 end
 ^
 #
-#
-#
 #######################################################
-#
-#
 #
 ztp set dhcpd INTERFACE-ETH0 subnet 192.168.1.0/24
 ztp set dhcpd INTERFACE-ETH0 lease-time 3600
 ztp set dhcpd INTERFACE-ETH0 imagediscoveryfile-option enable
 ztp set dhcpd INTERFACE-ETH0 ztp-tftp-address 192.168.1.11
 #
-#
-#
 #######################################################
-#
-#
 #
 ztp set template SHORT_TEMPLATE ^
 hostname {{ hostname }}
@@ -398,11 +408,7 @@ interface Vlan1
 end
 ^
 #
-#
-#
 #######################################################
-#
-#
 #
 ztp set template LONG_TEMPLATE ^
 hostname {{ hostname }}
@@ -411,42 +417,35 @@ interface Vlan1
  ip address {{ vl1_ip_address }} {{ vl1_netmask }}
  no shut
 !
-!{% for interface in range(1,49) %}
-interface GigabitEthernet1/0/{{interface}}
+!{% for interface in range(1,4) %}
+interface GigabitEthernet1/0/{{ interface }}
  description User Port (VLAN 1)
  switchport access vlan 1
  switchport mode access
  no shutdown
 !{% endfor %}
 !
-ip domain-name test.com
+no ip domain lookup
+no ip domain-lookup
 !
-username admin privilege 15 secret password123
+username ztp privilege 15 secret ZtpPass123!
 !
 aaa new-model
-!
-!
-aaa authentication login CONSOLE local
+aaa authentication login default local
 aaa authorization console
-aaa authorization exec default local if-authenticated
+aaa authorization exec default local
 !
-crypto key generate rsa modulus 2048
-!
-ip ssh version 2
-!
+line con 0
+ logging synchronous
+ transport preferred none
 line vty 0 15
-login authentication default
-transport input ssh
-line console 0
-login authentication CONSOLE
+ logging synchronous
+ transport input all
+ transport preferred none
 end
 ^
 #
-#
-#
 #######################################################
-#
-#
 #
 ztp set keystore DEFAULT_VALUES vl1_ip_address dhcp
 ztp set keystore DEFAULT_VALUES hostname UNKNOWN_HOST
@@ -459,14 +458,11 @@ ztp set keystore STACK1 vl1_ip_address 10.0.0.200
 ztp set keystore STACK1 hostname CORESWITCH
 #
 #
-#
 ztp set idarray STACK1 SERIAL1 SERIAL2 SERIAL3
-#
 #
 #
 ztp set association id SERIAL100 template SHORT_TEMPLATE
 ztp set association id STACK1 template LONG_TEMPLATE
-#
 #
 #
 ztp set default-keystore DEFAULT_VALUES
@@ -474,8 +470,6 @@ ztp set default-template LONG_TEMPLATE
 ztp set imagefile cat3k_caa-universalk9.SPA.03.06.06.E.152-2.E6.bin
 ztp set image-supression 3600
 ztp set delay-keystore 1000
-#
-#
 #
 #######################################################
 ```
@@ -580,6 +574,28 @@ If you're looking for more powerful ways to use FreeZTP, check out the [Usage Ti
 -----------------------------------------
 ##   VERSIONS   ##
 
+### v1.6.1a
+
+**Changes in V1.6.1 --> V1.6.1a:**
+- Graceful detection of insufficient privileges. Exit message will indicate `sudo` should be used.
+- Linting and refactoring. The following errors are intentionally ignored.
+    - global-statement
+    - invalid-name
+    - line-too-long
+    - too-few-public-methods
+    - too-many-branches
+    - too-many-instance-attributes
+    - too-many-lines
+    - too-many-locals
+    - too-many-nested-blocks
+    - too-many-public-methods
+    - too-many-return-statements
+    - too-many-statements
+- Fixes for persistent store issues (key handling / corruption detection), IPC issues (show downloads live).
+- Reduce excess logging from TFTPy. Clarify some log messages.
+- Most commands tested and validated.
+- Setup split to 2 steps to fix chicken-and-egg issue with required external modules.
+
 ### v1.6.1
 
 **Changes in V1.5.1 --> V1.6.1:**
@@ -587,7 +603,7 @@ Version 1.6 is intended as the initial step for Python3 and current OS support.
 - Logic refactoring is not done unless required to fix a problem.
 - This version must support all external modules without modification (i.e., customized tftpy).
 
-## Significant Updates
+#### Significant Updates
 - String formatting converted to f-strings throughout
 - Indentation converted from tab to space
 - OS support temporarily reduced to Debian and Ubuntu.
@@ -611,7 +627,7 @@ Version 1.6 is intended as the initial step for Python3 and current OS support.
 - Custom logging feature entirely replaced with Python native logging object
 - Fatal errors due to non-`sudo` gracefully handled
 
-# Linting Suppression to Minimize Refactoring
+#### Linting Suppression to Minimize Refactoring
 Pylint was used to aid in migration. Every error has been reviewed. Errors for non-catastrphic issues were generally suppressed (e.g., better coding practices).
 
 Linting has been intentionally suppressed for the errors listed below.
