@@ -900,7 +900,7 @@ class snmp_query:
         self.status = "running"
         log.info("SNMP Query - Host: %s / OID: %s", self.host, oidname)
         while not self.complete:
-            response = str(asyncio.run(self._get_oid(oid)))
+            response = asyncio.run(self._get_oid(oid))
             # response will be oid data or None
             if response:
                 self.responses.update({oidname: response})
@@ -929,7 +929,7 @@ class snmp_query:
         _, _, _, varBinds = await iterator
 
         psa.SnmpEngine().close_dispatcher()
-        return varBinds[0][1] if varBinds else None
+        return str(varBinds[0][1]) if varBinds else None
 
 
 class config_manager:
