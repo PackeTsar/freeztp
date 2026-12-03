@@ -4384,9 +4384,12 @@ def interpreter():
         oid = config.running["snmpoid"]
         print("\nHit CTRL+C to kill the SNMP query test")
         print(f"\nQuerying {sys.argv[3]} using community ({community}) and OID ({oid})\n")
+        old_log_lvl = change_console_logging(logging.INFO)
         query = snmp_query(sys.argv[3], community, oid)
         while query.thread.is_alive():
             time.sleep(3)
+        _ = change_console_logging(old_log_lvl)
+        del old_log_lvl
     elif arguments[:23] == "request dhcp-option-125" and (sys.argv[3] == "cisco" or sys.argv[3] == "windows"):
         config.opt125(sys.argv[3])
     elif arguments == "request dhcpd-commit":
