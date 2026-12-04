@@ -3094,13 +3094,15 @@ class tracking_class:
 
     def clear_downloads(self, nested=False):
         """Tracking function"""
-        self._master = {}
-        self.status = {}
-        if not nested:
+        if nested:
+            self._master = {}
+            self.status = {}
+            self.store({})
+        else:
             try:
                 client = socket.socket(socket.AF_INET6, socket.SOCK_STREAM)
-                print("Service Running. Clearing downloads with IPC")
                 client.connect(('localhost', 10000))
+                print("Service Running. Clearing downloads with IPC")
                 time.sleep(0.1)
                 client.send("clear downloads\n".encode("utf-8"))
                 time.sleep(0.1)
@@ -3109,7 +3111,10 @@ class tracking_class:
                 client.close()
             except socket.error:
                 print("Service not running. Clearing store.")
-        self.store({})
+                try:
+                    self.store({})
+                except PermissionError:
+                    print("TASK ABORTED: Error writing PDB. Try 'sudo'")
 
     def ipc_server(self):
         """Tracking function"""
@@ -3284,18 +3289,27 @@ class tracking_class:
 
     def clear_provisioning(self, nested=False):
         """Tracking function"""
-        self.provdb({})
+        if nested:
+            self.provdb({})
+            self.store({})
         if not nested:
             try:
-                print("Service Running. Clearing provisioning with IPC")
                 client = socket.socket(socket.AF_INET6, socket.SOCK_STREAM)
                 client.connect(('localhost', 10000))
+                print("Service Running. Clearing provisioning with IPC")
+                time.sleep(0.1)
                 client.send("clear provisioning\n".encode("utf-8"))
+                time.sleep(0.1)
                 client.send("exit\n".encode("utf-8"))
+                time.sleep(0.1)
                 client.close()
             except socket.error:
                 print("Service not running. Clearing provisioning.")
-        self.store({})
+                try:
+                    self.provdb({})
+                    self.store({})
+                except PermissionError:
+                    print("TASK ABORTED: Error writing PDB. Try 'sudo'")
 
     def show_provisioning(self):
         """Tracking function"""
