@@ -1358,8 +1358,9 @@ class config_manager:
             return f"Input is not an integer: '{data}'"
         return True
 
-    def make_true(self):
+    def make_true(self, data):
         """Config function"""
+        _ = data
         return True
 
     def set_logging(self, setting, value):
