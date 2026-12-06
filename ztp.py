@@ -1886,8 +1886,11 @@ class config_manager:
         print(strippeddata)
         print(f"\n{'-'*79}\n")
 
-        with open("/etc/dhcp/dhcpd.conf", "w", encoding="utf8") as f:
-            f.write(strippeddata)
+        try:
+            with open("/etc/dhcp/dhcpd.conf", "w", encoding="utf8") as f:
+                f.write(strippeddata)
+        except PermissionError:
+            print("CHANGE ABORTED: Error writing config. Try 'sudo'")
         print("\nWrite Complete. Restarting DHCP Service...\n")
         osd.service_control("restart", osd.DHCPSVC)
         osd.service_control("status", osd.DHCPSVC)
