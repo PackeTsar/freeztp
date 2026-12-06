@@ -1355,7 +1355,10 @@ class config_manager:
         """Config function"""
         result = isinstance(data, int)
         if result is False:
-            return f"Input is not an integer: '{data}'"
+            try:
+                _ = int(data)
+            except ValueError:
+                return f"Input is not an integer: '{data}'"
         return True
 
     def make_true(self, data):
