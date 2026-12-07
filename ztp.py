@@ -1496,7 +1496,7 @@ class config_manager:
         configtext += itemp
 
         # Section - DHCP config
-        configtext += f"#\n#\n{'#'*55}\n#\n#\n"
+        configtext += f"\n#\n#\n{'#'*55}\n#\n#\n"
         for cmd in dhcpoptlist:
             configtext += f"{cmd}\n"
         configtext += "#\n"
@@ -1891,6 +1891,7 @@ class config_manager:
                 f.write(strippeddata)
         except PermissionError:
             print("CHANGE ABORTED: Error writing config. Try 'sudo'")
+            sys.exit()
         print("\nWrite Complete. Restarting DHCP Service...\n")
         osd.service_control("restart", osd.DHCPSVC)
         osd.service_control("status", osd.DHCPSVC)
@@ -3045,7 +3046,7 @@ class tracking_class:
             if mode == "current":
                 leases = self.leasesobj.get_current()
                 for lease in leases.values():
-                    result.update({index: self._format_lease(leases)})
+                    result.update({index: self._format_lease(lease)})
                     index += 1
                 return result
 
