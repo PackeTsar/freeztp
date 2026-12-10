@@ -249,24 +249,28 @@ The new switch should have one of its ports connected to a network (likely an up
     - NOTE: _The switch does not save the new configurations into its startup-config. That has to be done manually_
 
 ####   Ladder Diagram   ####
-```
-**SWITCH**  -----> Step 2.1: File "freeztp_ios_upgrade" requested ------------------------------->  **ZTP Server**
+```mermaid
+sequenceDiagram
+    participant A as Switch
+    participant B as ZTP Server<br/>(TFTP)
+    participant C as DHCP Server
 
-**SWITCH**  <----- Step 2.1.1 or 2.2: Auto-generated "freeztp_ios_upgrade" file sent to switch <--  **ZTP Server**
+    Note over A,C: Startup and DHCP (Step 1)
+    Note over A: Enable VLAN 1 on<br/>all ports with SVI
+    A->>C: Request IP and opts 125 & 150
+    C->>A: Offer lease (opts if set)
 
-**SWITCH**  -----> Step 2.3: .bin or .tar file requested ---------------------------------------->  **ZTP Server**
+    Note over A,B: (optional) Image Upgrade (Step 2)
+    A->>B: Request "freeztp_ios_upgrade" from Opt 125
+    B->>A: Serve binary mapped to "freeztp_ios_upgrade"
 
-**SWITCH**  <----- Step 2.4: .bin or .tar file sent to switch if it exists <----------------------  **ZTP Server**
-
-**SWITCH**  -----> Step 3.1: File "network-confg" requested ------------------------------------->  **ZTP Server**
-
-**SWITCH**  <----- Step 3.3: Auto-generated initial config passed to switch <---------------------  **ZTP Server**
-
-**SWITCH**  <----- Step 4:   ZTP server performs discovery of Real ID using SNMP <----------------  **ZTP Server**
-
-**SWITCH**  -----> Step 5.1: Switch requests new file based on new hostname --------------------->  **ZTP Server**
-
-**SWITCH**  <----- Step 5.4: ZTP responds to TFTP request with final config <---------------------  **ZTP Server**
+    Note over A,B: Configuration (Steps 3, 4, & 5)
+    A->>B: Request "network-confg" (broadcast and Opt 150 Addr)
+    B->>A: Generate "initial" config and serve to switch
+    B->>A: SNMP query to discover Real ID(s)
+    A->>B: SNMP response(s) to valid OIDs
+    A->>B: Request "<hostname>-confg" (broadcast and Opt 150 Addr)
+    B->>A: Lookup Real ID in ID Array<br/>Map Keystore variables<br/>Merge varibles into template<br/>Serve final config to switch
 ```
 
 -----------------------------------------

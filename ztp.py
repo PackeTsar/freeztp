@@ -137,7 +137,7 @@ class os_detect:
     def service_control(self, cmd, service):
         """Start / stop services"""
         if self._systemd:
-            cli_cmd = ["sudo", "systemctl", cmd, service]
+            cli_cmd = ["sudo", "systemctl", cmd, service, "--no-pager"]
         else:
             cli_cmd = ["sudo", "service", service, cmd]
 
@@ -1303,8 +1303,8 @@ class config_manager:
             else:
                 print(f"INFO: Could not detect ZTP server IP. To set IP for this scope, use: ztp set dhcpd {scope} ztp-tftp-address <ip-address>")
             cmds.append(f"ztp set dhcpd {scope} lease-time 3600")
-            cmds.append(f"ztp set dhcpd {scope} imagediscoveryfile-option enable")
-            scopedict.update({"imagediscoveryfile-option": "enable", "lease-time": 3600})
+            cmds.append(f"ztp set dhcpd {scope} imagediscoveryfile-option disable")
+            scopedict.update({"imagediscoveryfile-option": "disable", "lease-time": 3600})
             self.running["dhcpd"].update({scope: scopedict})
             for cmd in cmds:
                 print(f"    Injecting Command: {cmd}")
@@ -1643,7 +1643,6 @@ class config_manager:
             return None
 
         if mode == "cisco":
-            _ = self.running["imagediscoveryfile"].encode("hex")
             print("\n\nAdd the below line to your 'ip dhcp pool XXXX' config:\n")
             info = self.ciscohex(self.calcopt125hex())
             print(f"option 125 hex {info}\n\n")
@@ -1810,7 +1809,6 @@ class config_manager:
         for option in self.running["dhcpd-options"]:
             typ = self.running["dhcpd-options"][option]["type"]
             code = self.running["dhcpd-options"][option]["code"]
-            # result += "option {} code {} = {};\n".format(option, code, typ)
             result += f"option {option} code {code} = {typ};\n"
         result += "#\n"
         result += "#"
