@@ -68,7 +68,11 @@ VERSION = "v1.6.1a"
 log = None
 F_LEV = logging.INFO
 C_LEV = logging.INFO
-LOG_FILE = "/etc/ztp/ztp.log"
+PATH_LOG = "/etc/ztp/ztp.log"
+PATH_CFG = "/etc/ztp/ztp.cfg"
+PATH_ETC = "/etc/ztp/"
+PATH_TFTP = "/etc/ztp/tftproot/"
+PATH_BIN = "/usr/bin/"
 
 # Globals
 osd = None
@@ -1994,7 +1998,7 @@ class log_management:
     Log Management Class: Handles log show and clear actions
     """
     def __init__(self):
-        self.logfile = LOG_FILE
+        self.logfile = PATH_LOG
 
     def show(self, args):
         """Log management function"""
@@ -2133,23 +2137,18 @@ class installer:
             sys.exit()
 
     def create_configfile(self):
-        """Installer function"""
-        cfg_path = "/etc/ztp/"
-        cfg_name = "ztp.cfg"
-        print(f"\n{'#'*25}  Creating default config in {cfg_path}{cfg_name}... ####\n")
+        """Install default ZTP configuration. Build path if needed.
+        Args: None
+        Returns: None
+        """
+        print(f"\n{'#'*25} Creating default config: {PATH_CFG} ####\n")
 
-        cfg_dict = json.loads(self.defaultconfig)
-        cfg_json = json.dumps(cfg_dict, indent=4, sort_keys=True)
-        subprocess.run(
-            ["mkdir", "-p", cfg_path],
-            capture_output=False, check=True
-        )
-        subprocess.run(
-            ["mkdir", "-p", f"{cfg_path}tftproot/"],
-            capture_output=False, check=True
-        )
-        with open(f"{cfg_path}{cfg_name}", "w", encoding="utf-8") as f:
-            f.write(cfg_json)
+        # Create config folder
+        Path(PATH_ETC).mkdir(parents=True, exist_ok=True)
+
+        # Copy file from ZTP installer directory
+        src = f"{Path(__file__).resolve().parent}/ztp_default_config.json"
+        shutil.copyfile(src, PATH_CFG)
 
     def install_tftpy(self):
         """Installer function"""
@@ -2243,7 +2242,10 @@ WantedBy=multi-user.target'''
         print(f"ZTP service installed at {installpath}")
 
     def install_completion(self):
-        """Installer function"""
+        """Install BASH CLI completion
+        Args: None
+        Returns: None
+        """
         print(f"\n{'#'*25}  Installing BASH CLI Completion... ####\n")
 
         # Remove legacy script file
@@ -3481,7 +3483,7 @@ def interpreter():
     """
     arguments = cat_list(sys.argv[1:])
     if arguments == "run":
-        init_logging(log_file=LOG_FILE, file_level=F_LEV, console_level=C_LEV)
+        init_logging(log_file=PATH_LOG, file_level=F_LEV, console_level=C_LEV)
     else:
         # Minimize logging for all other commands
         init_logging(log_file=None, file_level=None, console_level=logging.WARNING)

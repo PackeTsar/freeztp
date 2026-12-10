@@ -1,0 +1,78 @@
+{
+    "associations": {
+        "SERIAL100": "SHORT_TEMPLATE",
+        "STACK1": "LONG_TEMPLATE"
+    },
+    "community": "secretcommunity",
+    "default-keystore": "DEFAULT_VALUES",
+    "default-template": "LONG_TEMPLATE",
+    "delay-keystore": 1000,
+    "dhcpd": {
+    },
+    "dhcpd-options": {
+        "ztp-tftp-address": {
+            "code": 150,
+            "type": "ip-address"
+        }
+    },
+    "external-keystores": {
+    },
+    "external-templates": {
+    },
+    "file-cache-timeout": 10,
+    "global-keystore": null,
+    "idarrays": {
+        "STACK1": [
+            "SERIAL1",
+            "SERIAL2",
+            "SERIAL3"
+        ]
+    },
+    "image-supression": 3600,
+    "imagediscoveryfile": "freeztp_ios_upgrade",
+    "imagefile": "cat3k_caa-universalk9.SPA.03.06.06.E.152-2.E6.bin",
+    "initialfilename": "network-confg",
+    "integrations": {
+    },
+    "keyvalstore": {
+        "DEFAULT_VALUES": {
+            "hostname": "UNKNOWN_HOST",
+            "vl1_ip_address": "dhcp"
+        },
+        "SERIAL100": {
+            "hostname": "SOMEDEVICE",
+            "vl1_ip_address": "10.0.0.201"
+        },
+        "STACK1": {
+            "hostname": "CORESWITCH",
+            "vl1_ip_address": "10.0.0.200",
+            "vl1_netmask": "255.255.255.0"
+        }
+    },
+    "logging": {
+        "merged-config-to-custom-file": "disable",
+        "merged-config-to-mainlog": "enable"
+    },
+    "snmpoid": {
+        "C9K_CHASSIS_SERIAL": "1.3.6.1.2.1.47.1.1.1.1.11.1",
+        "C9K_MOD1_SERIAL": "1.3.6.1.2.1.47.1.1.1.1.11.1000",
+        "C9800_SERIAL": "1.3.6.1.2.1.47.1.1.1.1.11.2",
+        "C3K_COMPACT_SERIAL": "1.3.6.1.2.1.47.1.1.1.1.11.1001"
+    },
+    "starttemplate": {
+        "delineator": "^",
+        "value": "hostname {{ autohostname }}\n!\nsnmp-server community {{ community }} RO\n!\nusername ztp privilege 15 secret ZtpPass123!\n!\naaa new-model\naaa authentication login default local\naaa authorization console\naaa authorization exec default local\n!\nno ip domain lookup\nno ip domain-lookup\n!\nline con 0\n logging synchronous\n transport preferred none\nline vty 0 15\n logging synchronous\n transport input all\n transport preferred none\nend"
+    },
+    "suffix": "-confg",
+    "templates": {
+        "LONG_TEMPLATE": {
+            "delineator": "^",
+            "value": "hostname {{ hostname }}\n!\ninterface Vlan1\n ip address {{ vl1_ip_address }} {{ vl1_netmask }}\n no shut\n!\n!{% for interface in range(1,4) %}\ninterface GigabitEthernet1/0/{{ interface }}\n description User Port (VLAN 1)\n switchport access vlan 1\n switchport mode access\n no shutdown\n!{% endfor %}\n!\nno ip domain lookup\nno ip domain-lookup\n!\nusername ztp privilege 15 secret ZtpPass123!\n!\naaa new-model\naaa authentication login default local\naaa authorization console\naaa authorization exec default local\n!\nline con 0\n logging synchronous\n transport preferred none\nline vty 0 15\n logging synchronous\n transport input all\n transport preferred none\nend"
+        },
+        "SHORT_TEMPLATE": {
+            "delineator": "^",
+            "value": "hostname {{ hostname }}\n!\ninterface Vlan1\n ip address {{ vl1_ip_address }} 255.255.255.0\n no shut\n!\nend"
+        }
+    },
+    "tftproot": "/etc/ztp/tftproot/"
+}
