@@ -1,0 +1,5 @@
+keystore_id,association,idarray_1,idarray_2,idarray_3,hostname,vl1_ip_address,c9k_image,c9k_ver,image_hash,key_radius,key_tacacs,pw_aes,pw_c1admin,pw_enable,pw_infotech,scp_pass,scp_user,snmpv3_auth,ztp_env,ztp_ip_addr,vl1_netmask
+DEFAULT_VALUES,,,,,UNKNOWN_HOST,dhcp,,,,,,,,,,,,,,,
+GLOBAL,,,,,,,cat9k_iosxe.17.18.04.SPA.bin,17.18.4,5253a514316fd2af9be78e4ec647d8413f38538e1c594aa322f982dc3ed018eba299aaa5d8611eb1911a03dbcdd939263e8e2f3aff0750b613a41b10e681ae4c,h9#n-d%qw%f8V%1NE,h9#n-d%qw%f8V%1NE,erasEd@challenge#uselessly9_favorite,panorama-snowflake9-obtrusive,w#rhJM27ubv@8UP^F!z#,4Lk!Mym6GdxfUMik,GardenGrove91,ggztp,HEdst5%q3iWM#Bk3,prod,100.64.0.93,
+SERIAL100,SHORT_TEMPLATE,,,,SOMEDEVICE,10.0.0.201,,,,,,,,,,,,,,,
+STACK1,LONG_TEMPLATE,SERIAL1,SERIAL2,SERIAL3,CORESWITCH,10.0.0.200,,,,,,,,,,,,,,,255.255.255.0

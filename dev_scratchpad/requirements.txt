@@ -1,0 +1,29 @@
+# TFTP server module (core function)
+tftpy>=0.8.7
+
+# SNMP module (core function)
+pysnmp>=7.1.32
+# Auto-loaded dependencies
+# pyasn1>=0.6.4
+
+# Jinja2 module (core function)
+jinja2>=3.1.6
+# Auto-loaded dependencies
+# babel
+# markupsafe>=2.0
+
+# HTTP client module (integrations)
+requests>=2.34.2
+# Auto-loaded dependencies
+# charset_normalizer<4,>=2
+# idna<4,>=2.5
+# urllib3<3,>=1.26
+# certifi>=2023.5.7
+requests_toolbelt>=1.0.0
+
+# Modules to assist in network detection for initial DHCP Server Setup
+netaddr>=1.3.0
+netifaces>=0.10.8
+isc_dhcp_leases>=0.10.0
+# Auto-loaded dependencies
+# six

@@ -1,0 +1,76 @@
+----------------------------------------------------------------------------------------------------------------------------------------------
+                     ARGUMENTS                                 |                                  DESCRIPTIONS
+----------------------------------------------------------------------------------------------------------------------------------------------
+ - run                                                         |  Run the ZTP main program in shell mode begin listening for TFTP requests
+----------------------------------------------------------------------------------------------------------------------------------------------
+ - install                                                     |  Run the ZTP installer
+ - upgrade                                                     |  Run the ZTP upgrade process to update the software
+----------------------------------------------------------------------------------------------------------------------------------------------
+ - show (config|run) (raw)                                     |  Show the current ZTP configuration
+ - show status                                                 |  Show the status of the ZTP background service
+ - show version                                                |  Show the current version of ZTP
+ - show log (tail) (<num_of_lines>)                            |  Show or tail the log file
+ - show downloads (live)                                       |  Show list of TFTP downloads
+ - show dhcpd leases (current|all|raw)                         |  Show DHCPD leases
+ - show provisioning                                           |  Show list of provisioned devices
+----------------------------------------------------------------------------------------------------------------------------------------------
+----------------------------------------------------------------------------------------------------------------------------------------------
+--------------------------------------------------- SETTINGS YOU PROBABLY SHOULDN'T CHANGE ---------------------------------------------------
+ - set suffix <value>                                          |  Set the file name suffix used by target when requesting the final config
+ - set initialfilename <value>                                 |  Set the file name used by the target during the initial config request
+ - set community <value>                                       |  Set the SNMP community you want to use for target ID identification
+ - set snmpoid <name> <value>                                  |  Set named SNMP OIDs to use to pull the target ID during identification
+ - set initial-template <end_char>                             |  Set the initial configuration j2 template used for target identification
+ - set tftproot <tftp_root_directory>                          |  Set the root directory for TFTP files
+ - set imagediscoveryfile <filename>                           |  Set the name of the IOS image discovery file used for IOS upgrades
+ - set file-cache-timeout <timeout>                            |  Set the timeout for cacheing of files. '0' disables caching.
+--------------------------------------------------------- SETTINGS YOU SHOULD CHANGE ---------------------------------------------------------
+ - set integration <svc_name> [parameters]                     |  Configure external integrations (experimental)
+ - set external-keystore <store_name> [parameters]             |  Configure an external keystore
+ - set template <template_name> <end_char>                     |  Create/Modify a named J2 tempate which is used for the final config push
+ - set external-template <template_name> [parameters]          |  Configure an external template
+ - set keystore <id/arrayname> <keyword> <value>               |  Create a keystore entry to be used when merging final configurations
+ - set idarray <arrayname> <id_#1> <id_#2> ...                 |  Create an ID array to allow multiple real ids to match one keystore id
+ - set association id <id/arrayname> template <template_name>  |  Associate a keystore id or an idarray to a specific named template
+ - set default-keystore (none|keystore-id)                     |  Set a last-resort keystore and template for when target identification fails
+ - set global-keystore (none|keystore-id)                      |  Set a keystore to be injected into all merges
+ - set default-template (none|template_name)                   |  Set a last-resort template for when no keystore/template association is found
+ - set imagefile <binary_image_file_name>                      |  Set the image file name to be used for upgrades (must be in tftp root dir)
+ - set image-supression <seconds-to-supress>                   |  Set the seconds to supress a second image download preventing double-upgrades
+ - set delay-keystore <msec-to-delay>                          |  Set the miliseconds to delay the processing of a keystore lookup
+ - set dhcpd-option <opt-name> code <code> type <field-type>   |  Configure DHCP options to be available to the DHCP server
+ - set dhcpd <scope-name> [parameters]                         |  Configure DHCP scope(s) to serve IP addresses to ZTP clients
+ - set logging [parameters]                                    |  Set up custom logging settings
+----------------------------------------------------------------------------------------------------------------------------------------------
+----------------------------------------------------------------------------------------------------------------------------------------------
+ - clear snmpoid <name>                                        |  Delete an SNMP OID from the configuration
+ - clear integration <svc_name> (all|<key>)                    |  Delete an individual integration key or the whole object
+ - clear template <template_name>                              |  Delete a named configuration template
+ - clear external-template <template_name>                     |  Delete a named external-template
+ - clear keystore <id> (all|<keyword>)                         |  Delete an individual key or a whole keystore ID from the configuration
+ - clear external-keystore <name> (all|<key>)                  |  Delete an individual external-keystore key or the whole object
+ - clear idarray <arrayname>                                   |  Delete an ID array from the configuration
+ - clear association <id/arrayname>                            |  Delete an association from the configuration
+ - clear dhcpd-option <opt-name>                               |  Delete a configured DHCP option
+ - clear dhcpd <scope-name>                                    |  Delete a DHCP scope
+ - clear log                                                   |  Delete the logging info from the logfile
+ - clear downloads                                             |  Delete the list of TFTP downloads
+ - clear provisioning                                          |  Delete the list of provisioned devices
+----------------------------------------------------------------------------------------------------------------------------------------------
+ - request merge-test <id>                                     |  Perform a test jinja2 merge of the final template with a keystore ID
+ - request initial-merge                                       |  See the result of an auto-merge of the initial-template
+ - request default-keystore-test                               |  Check that the default-keystore is fully configured to return a template
+ - request snmp-test <ip-address>                              |  Run a SNMP test using the configured community and OID against an IP
+ - request dhcp-option-125 (windows|cisco)                     |  Show the DHCP Option 125 Hex value to use on the DHCP server for OS upgrades
+ - request dhcpd-commit                                        |  Compile the DHCP config, write to config file, and restart the DHCP service
+ - request auto-dhcpd                                          |  Automatically detect local interfaces and build DHCP scopes accordingly
+ - request ipc-console                                         |  Connect to the IPC console to run commands (be careful)
+ - request integration-setup <svc_name>                        |  Run the setup wizard for the module type configured on the object
+ - request integration-test <svc_name>                         |  Perform a test message push to a target integration object
+ - request external-keystore-test <store_name>                 |  Perform a test import of external-keystore data and print as set keystore config
+ - request keystore-csv-export <file_name>                     |  Export the current keystore, idarray, and association config as CSV
+----------------------------------------------------------------------------------------------------------------------------------------------
+ - service (start|stop|restart|status|freeztp|dhcpd|all)       |  Start, Stop, or Restart the installed services
+----------------------------------------------------------------------------------------------------------------------------------------------
+ - version                                                     |  Show the current version of ZTP
+----------------------------------------------------------------------------------------------------------------------------------------------

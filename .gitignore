@@ -1,9 +1,5 @@
 # Project specific exclusions
 # =============================================================================
-demo_*.*
-*.txt
-*.log
-Release_1_6_Notes.md
 pyproject.toml
 
 # Default exclusions: https://github.com/github/gitignore/blob/main/Python.gitignore
