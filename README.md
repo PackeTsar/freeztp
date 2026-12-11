@@ -4,7 +4,7 @@ A Zero-Touch Provisioning system built for Cisco Catalyst switches.
 
 -----------------------------------------
 ##   VERSION   ##
-The version of FreeZTP documented here is: **v1.6.1a**
+The version of FreeZTP documented here is: **v1.7.0alpha**
 
 -----------------------------------------
 ##   TABLE OF CONTENTS   ##
@@ -34,8 +34,6 @@ OS: Tested on **Debian 13** [^1]
 
 Interpreter: **Python 3.10+**
 
-[^1] Only APT is referenced in this version. Distribution support is temporarily reduced while code is being upgraded for Python 3 support.
-
 -----------------------------------------
 ##   INSTALLATION   ##
 
@@ -49,7 +47,8 @@ Make sure you are logged in as root or are able to `sudo su` to install and oper
 
 1. Install OS with appropriate IP and OS settings and update to latest patches (recommended). Check out the below links for easy Post-Install processes for OS's supported by FreeZTP.
     - **Debian 13:**
-        - Simple install
+        - Install with or without GUI
+            - Test system had no GUI and was installed with `network-manager` for IP management via `nmtui`
     <!-- - **CentOS 7:** [CentOS Minimal Server - Post-Install Setup][centos-post-install]
         - Make sure to install Git for a CentOS install
             - `sudo yum install git -y`
@@ -799,7 +798,7 @@ If you would like to help out by contributing code or reporting issues, please d
 
 Visit the GitHub page (https://github.com/packetsar/freeztp) and either report an issue or fork the project, commit some changes, and submit a pull request.
 
-
+[^1]: Only APT is referenced in this version. Distribution support is temporarily reduced while code is being upgraded for Python 3 support.
 [logo]: /FreeZTP-100.png
 [centos-post-install]: https://github.com/PackeTsar/scriptfury/blob/master/CentOS_Post_Install.md
 [ubuntu-post-install]: https://github.com/PackeTsar/scriptfury/blob/master/Ubuntu_Post_Install.md
