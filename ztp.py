@@ -63,16 +63,18 @@ except ModuleNotFoundError as err:
 
 # Private modules
 
-VERSION = "v1.6.1a"
+VERSION = "v1.7.0alpha"
 
 log = None
 F_LEV = logging.INFO
 C_LEV = logging.INFO
-PATH_LOG = "/etc/ztp/ztp.log"
-PATH_CFG = "/etc/ztp/ztp.cfg"
-PATH_ETC = "/etc/ztp/"
+PATH_LOG = "/etc/ztp/"
+FILE_LOG = "ztp.log"
+PATH_CFG = "/etc/ztp/"
+FILE_CFG = "ztp.cfg"
 PATH_TFTP = "/etc/ztp/tftproot/"
-PATH_BIN = "/usr/bin/"
+PATH_EXE = "/usr/bin/ztp"
+IS_ADMIN = os.geteuid() == 0
 
 # Globals
 osd = None
@@ -83,8 +85,6 @@ integrations = None
 external_keystores = None
 external_templates = None
 tracking = None
-# Future use
-# is_admin = os.geteuid() == 0
 
 class os_detect:
     """Detect OS"""
@@ -1998,7 +1998,7 @@ class log_management:
     Log Management Class: Handles log show and clear actions
     """
     def __init__(self):
-        self.logfile = PATH_LOG
+        self.logfile = f"{PATH_LOG}{FILE_LOG}"
 
     def show(self, args):
         """Log management function"""
@@ -2040,40 +2040,44 @@ class installer:
     installation scripts used to install/upgrade the ZTP server
     """
     def copy_binary(self):
-        """Installer function"""
-        binpath = "/bin/"
-        binname = "ztp"
-        print(f"\n{'#'*25}  Copying ZTP file to {binpath}{binname}... ####\n")
-        try:
-            subprocess.run(
-                ["cp", "ztp.py", f"{binpath}{binname}"],
-                capture_output=False, check=True
-            )
-            subprocess.run(
-                ["chmod", "777", f"{binpath}{binname}"],
-                capture_output=False, check=True
-            )
-        except subprocess.CalledProcessError:
-            print("\n#### INSTALL ABORTED: Try 'sudo' ####\n")
-            sys.exit()
+        """Copy ztp runable to location in user path.
+        Args: None
+        Returns: None
+        """
+        print(f"\n{'#'*25}  Copying ZTP file to {PATH_EXE}... ####\n")
+
+        # Copy file from ZTP installer directory
+        src = Path(__file__).resolve()
+        shutil.copyfile(src, PATH_EXE)
+
+        # Make file executable
+        subprocess.run(
+            ["chmod", "+x", f"{PATH_EXE}"],
+            capture_output=False, check=True
+        )
 
     def create_configfile(self):
         """Install default ZTP configuration. Build path if needed.
         Args: None
         Returns: None
         """
-        print(f"\n{'#'*25} Creating default config: {PATH_CFG} ####\n")
+        c_file = f"{PATH_CFG}{FILE_CFG}"
+        print(f"\n{'#'*25} Creating default config: {c_file} ####\n")
 
         # Create config folder
-        Path(PATH_ETC).mkdir(parents=True, exist_ok=True)
+        Path(PATH_CFG).mkdir(parents=True, exist_ok=True)
 
         # Copy file from ZTP installer directory
         src = f"{Path(__file__).resolve().parent}/ztp_default_config.json"
-        shutil.copyfile(src, PATH_CFG)
+        shutil.copyfile(src, c_file)
 
     def install_tftpy(self):
-        """Installer function"""
+        """Install TFTPy using PIP. (Not available as system package.)
+        Args: None
+        Returns: None
+        """
         print(f"\n{'#'*25}  Installing tftpy via PIP... ####\n")
+
         subprocess.run(
             [
                 "pip", "install", "--break-system-packages",
@@ -2082,8 +2086,16 @@ class installer:
             capture_output=False, check=True
         )
 
+        print(f"\n{'#'*25}  Creating TFTP root folder... ####\n")
+
+        # Create TFTP root folder
+        Path(PATH_TFTP).mkdir(parents=True, exist_ok=True)
+
     def disable_firewall(self):
-        """Installer function"""
+        """Check for firewall. Disable if active.
+        Args: None
+        Returns: None
+        """
         print(f"\n{'#'*25}  Disabling firewall (if present)... ####\n")
         try:
             subprocess.run(["systemctl", "stop", "firewalld"], capture_output=False, check=True)
@@ -2094,7 +2106,10 @@ class installer:
         print("Firewalld stopped and disabled")
 
     def install_dependencies(self):
-        """Installer function"""
+        """Install PIP and external python modules (if not installed already).
+        Args: None
+        Returns: None
+        """
         osd.install_pkg(osd.PIPPKG)
         osd.install_pkg("telnet")
         # apt installed python modules for modern "externally managed environments"
@@ -2121,7 +2136,10 @@ class installer:
             sys.exit()
 
     def dhcp_setup(self):
-        """Installer function"""
+        """Install ISC DHCP and load basic configuration.
+        Args: None
+        Returns: None
+        """
         print(f"\n{'#'*25}  Installing ISC DHCPD... ####\n")
         osd.install_pkg(osd.DHCPPKG)
         osd.service_control("enable", osd.DHCPSVC)
@@ -2136,31 +2154,21 @@ class installer:
         print(f"\n{'#'*25}  DHCPD Auto-Setup Complete. ####\n")
 
     def create_service(self):
-        """Installer function"""
+        """Make ZTP into a SystemD startable service.
+        Args: None
+        Returns: None
+        """
         print(f"\n{'#'*25}  Enabling ZTP as a service... ####\n")
-        installfile = '''[Unit]
-Description=FreeZTP Service
-After=network.target
 
-[Service]
-Type=simple
-User=root
-ExecStart=/bin/bash -c 'cd /bin; python3 ztp run'
-Restart=on-abort
-
-
-[Install]
-WantedBy=multi-user.target'''
-
-        installpath = '/etc/systemd/system/ztp.service'
-
-        with open(installpath, "w", encoding="utf-8") as f:
-            f.write(installfile)
+        # Copy file from ZTP installer directory
+        src = f"{Path(__file__).resolve().parent}/ztp.service"
+        dst = '/etc/systemd/system/ztp.service'
+        shutil.copyfile(src, dst)
 
         osd.service_control("enable", "ztp")
         osd.service_control("start", "ztp")
 
-        print(f"ZTP service installed at {installpath}")
+        print(f"ZTP service installed at {dst}")
 
     def install_completion(self):
         """Install BASH CLI completion
@@ -3404,7 +3412,8 @@ def interpreter():
     """
     arguments = cat_list(sys.argv[1:])
     if arguments == "run":
-        init_logging(log_file=PATH_LOG, file_level=F_LEV, console_level=C_LEV)
+        l_file = f"{PATH_LOG}{FILE_LOG}"
+        init_logging(log_file=l_file, file_level=F_LEV, console_level=C_LEV)
     else:
         # Minimize logging for all other commands
         init_logging(log_file=None, file_level=None, console_level=logging.WARNING)
@@ -3427,6 +3436,10 @@ def interpreter():
 
     ##### INSTALL #####
     if arguments == "install":
+        if IS_ADMIN is False:
+            print("\n#### INSTALL ABORTED: Try 'sudo' ####\n")
+            sys.exit()
+
         print(f"\n{'#'*25}\nThis command will install FreeZTP {VERSION}?")
         try:
             answer = input("ARE YOU SURE? Type in 'CONFIRM' to proceed. > ")
@@ -3448,6 +3461,10 @@ def interpreter():
         sys.exit()
 
     elif arguments == "upgrade":
+        if IS_ADMIN is False:
+            print("\n#### INSTALL ABORTED: Try 'sudo' ####\n")
+            sys.exit()
+
         print(f"***** Are you sure you want to upgrade FreeZTP using version {VERSION}?*****")
         answer = input(">>>>> If you are sure you want to do this, type in 'CONFIRM' and hit ENTER >>>>")
         if answer.lower() == "confirm":
