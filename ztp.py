@@ -17,7 +17,6 @@ import logging
 import os
 from pathlib import Path
 import platform
-# import re
 import shutil
 import socket
 import subprocess
@@ -65,7 +64,6 @@ except ModuleNotFoundError as err:
 
 VERSION = "v1.7.0alpha"
 
-log = None
 F_LEV = logging.INFO
 C_LEV = logging.INFO
 PATH_LOG = "/etc/ztp/"
@@ -77,80 +75,84 @@ PATH_EXE = "/usr/bin/ztp"
 IS_ADMIN = os.geteuid() == 0
 
 # Globals
-osd = None
-config = None
 cache = None
 cfact = None
-integrations = None
+config = None
 external_keystores = None
 external_templates = None
+integrations = None
+log = None
+osd = None
 tracking = None
 
 class os_detect:
     """Detect OS"""
     def __init__(self):
-        self._dist = self._dist_detect()
-        self._systemd = self._systemd_detect()
-        self._pkgmgr = self._pkgmgr_detect()
+        self._dist, self._pkgmgr = self._dist_detect()
         self._make_names()
 
-    def _systemd_detect(self):
-        params = {
-            "capture_output": True,
-            "text": True,
-            "timeout": 10
-        }
-        try:
-            _ = subprocess.run("systemctl", **params, check=True)
-        except (subprocess.CalledProcessError, FileNotFoundError):
-            return False
-        return True
-
-    def _pkgmgr_detect(self):
-        checkpkgmgr = {}
-        # checknames = ["yum", "apt", "apt-get"]
-        checknames = ["apt"]
-        params = {
-            "capture_output": True,
-            "text": True,
-            "timeout": 10
-        }
-        for mgr in checknames:
-            try:
-                result = subprocess.run(mgr, **params, check=False)
-            except FileNotFoundError:
-                continue
-            checkpkgmgr[len(result.stdout)] = mgr
-
-        # PSC - Select item with longest output?? Obscure. Difficult to interpret.
-        pkgmgr = checkpkgmgr[
-            sorted(list(checkpkgmgr), key=int)[len(sorted(list(checkpkgmgr), key=int)) - 1]]
-        return pkgmgr
-
     def _dist_detect(self):
-        if platform.system() != "Linux":
-            print("Unsupported OS Type!")
+        distro_name = None
+        distro_pkgmgr = None
+        match platform.system():
+            case "Linux":
+                release = platform.freedesktop_os_release()
+                os_name = release["NAME"].split()[0]
+            case "Windows":
+                pass
+            case "Darwin":
+                pass
+            case _:
+                pass
+
+        match os_name:
+            case "Debian":
+                if int(float(release["VERSION_ID"])) >= 13:
+                    distro_name = "debian"
+                    distro_pkgmgr = "apt"
+            case "Ubuntu":
+                if int(float(release["VERSION_ID"])) >= 24:
+                    distro_name = "debian"
+                    distro_pkgmgr = "apt"
+            case "Rocky":
+                if int(float(release["VERSION_ID"])) >= 10:
+                    distro_name = "redhat"
+                    distro_pkgmgr = "dnf"
+
+        if distro_name is None:
+            print(
+                "\n\n#### Unsupported OS ####\n"
+                "Please create an issue on the project page:\n"
+                "https://github.com/PackeTsar/freeztp/issues\n\n"
+            )
             sys.exit()
-        return "debian"
+
+        return distro_name, distro_pkgmgr
 
     def _make_names(self):
-        if self._dist == "debian":
-            self.DHCPSVC = "isc-dhcp-server"
-            self.DHCPPKG = "isc-dhcp-server"
-            self.PIPPKG = "python3-pip"
-            self.DHCPLEASES = "/var/lib/dhcp/dhcpd.leases"
+        match self._dist:
+            case "debian" | "redhat":
+                self.DHCPSVC = "isc-dhcp-server"
+                self.DHCPPKG = "isc-dhcp-server"
+                self.PIPPKG = "python3-pip"
+                self.DHCPLEASES = "/var/lib/dhcp/dhcpd.leases"
 
     def service_control(self, cmd, service):
-        """Start / stop services"""
-        if self._systemd:
-            cli_cmd = ["sudo", "systemctl", cmd, service, "--no-pager"]
-        else:
-            cli_cmd = ["sudo", "service", service, cmd]
-
+        """Service start, stop, restart, or status
+        Args:
+            cmd (str): start, stop, restart, or status
+            service (str): Name of service
+        Returns: None
+        """
+        cli_cmd = ["sudo", "systemctl", cmd, service, "--no-pager"]
         subprocess.run(cli_cmd, capture_output=False, check=False)
 
     def install_pkg(self, pkg):
-        """Install Linux packages"""
+        """Install Linux system-wide packages using package manager
+        Args:
+            pkg (str): Name of package to be installed
+        Returns: None
+        """
         cli_cmd = ["sudo", self._pkgmgr, "install", "-y", pkg]
         print(f"\n{'#'*25}\n")
         subprocess.run(cli_cmd, capture_output=False, check=False)
@@ -173,7 +175,6 @@ def interceptor(afile, raddress, rport):
 
     log.info("interceptor: Returning None")
     return None
-
 
 class file_cache:
     """
@@ -2098,11 +2099,18 @@ class installer:
         """
         print(f"\n{'#'*25}  Disabling firewall (if present)... ####\n")
         try:
-            subprocess.run(["systemctl", "stop", "firewalld"], capture_output=False, check=True)
+            subprocess.run(
+                ["systemctl", "stop", "firewalld"],
+                capture_output=False, check=True
+            )
         except subprocess.CalledProcessError:
             print("Firewalld not running on system")
             return
-        subprocess.run(["systemctl", "disable", "firewalld"], capture_output=False, check=True)
+
+        subprocess.run(
+            ["systemctl", "disable", "firewalld"],
+            capture_output=False, check=True
+        )
         print("Firewalld stopped and disabled")
 
     def install_dependencies(self):
@@ -3363,34 +3371,26 @@ class external_templates_main:
             else:
                 log.debug("ERROR: Cannot find template file (%s)", filepath)
 
-def start_tftp():
+def start_tftp(tftp_root):
     """
     TFTP Server main entry. Starts the TFTP server listener and is the main
     program loop. It is started with the ztp_dyn_file class passed in as the
     dynamic file function.
     """
+    # Verify TFTP root. Configured path may differ from default.
+    if not os.path.isdir(tftp_root):
+        log.info("TFTP Root path missing from '%s'. Creating...", tftp_root)
+        # Create TFTP root folder
+        Path(tftp_root).mkdir(parents=True, exist_ok=True)
+
     log.info("Starting Up TFTPy")
-
-    try:
-        server = tftpy.TftpServer(
-            config.running["tftproot"],
-            dyn_file_func=interceptor
-        )
-
-    except tftpy.TftpShared.TftpException:
-        log.warning("ERROR: TFTP Root path doesn't exist. Creating...")
-        subprocess.run(
-            ["mkdir", "-p", config.running["tftproot"]],
-            capture_output=False, check=True
-        )
-        server = tftpy.TftpServer(
-            config.running["tftproot"],
-            dyn_file_func=interceptor
-        )
-
+    # Reduce log noise from TFTPy
     logging.getLogger("tftpy").setLevel(logging.WARNING)
+
+    # Initialize server (checks tftp root path)
+    server = tftpy.TftpServer(tftp_root, dyn_file_func=interceptor)
+    # Start listener (blocking code)
     server.listen(listenip="", listenport=69)
-    log.info("Started up successfully")
 
 
 def cat_list(listname):
@@ -3421,10 +3421,17 @@ def interpreter():
     if len(absent_modules) > 0:
         mod_list = ", ".join(absent_modules)
         if arguments == "run":
+            if IS_ADMIN is False:
+                log.critical("Cannot run server as non-root. Exiting.")
+                sys.exit()
+
             log.critical("External modules failed to load: %s", mod_list)
             sys.exit()
         elif arguments in ["install", "upgrade"]:
-            pass
+            if IS_ADMIN is False:
+                print("\n#### INSTALL / UPGRADE ABORTED: Try 'sudo' ####\n")
+                sys.exit()
+
         else:
             print_main_menu()
             print(f"\n\n#### External modules failed to load: {mod_list} ####")
@@ -3436,10 +3443,6 @@ def interpreter():
 
     ##### INSTALL #####
     if arguments == "install":
-        if IS_ADMIN is False:
-            print("\n#### INSTALL ABORTED: Try 'sudo' ####\n")
-            sys.exit()
-
         print(f"\n{'#'*25}\nThis command will install FreeZTP {VERSION}?")
         try:
             answer = input("ARE YOU SURE? Type in 'CONFIRM' to proceed. > ")
@@ -3461,10 +3464,6 @@ def interpreter():
         sys.exit()
 
     elif arguments == "upgrade":
-        if IS_ADMIN is False:
-            print("\n#### INSTALL ABORTED: Try 'sudo' ####\n")
-            sys.exit()
-
         print(f"***** Are you sure you want to upgrade FreeZTP using version {VERSION}?*****")
         answer = input(">>>>> If you are sure you want to do this, type in 'CONFIRM' and hit ENTER >>>>")
         if answer.lower() == "confirm":
@@ -3506,7 +3505,7 @@ def interpreter():
         log.info("Command to run received. Calling start_tftp")
         global tracking
         tracking = tracking_class()
-        start_tftp()
+        start_tftp(config.running["tftproot"])
 
     elif arguments in ["hidden", "hidden show"]:
         print("NOTE: These hidden commands are mostly meant to display information for use in TAB autocomplete")
